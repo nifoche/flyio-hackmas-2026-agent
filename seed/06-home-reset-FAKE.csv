@@ -1,0 +1,2 @@
+task_id,title,category,due_date,amount_jpy,age_days,status,next_action,evidence
+FAKE-HOME-001,Book the fictional kitchen-hood cleaning slot,home,2027-01-06,8800,21,open,Choose a January cleaning slot and reserve it,FAKE DATA: demo service flyer lists three open slots

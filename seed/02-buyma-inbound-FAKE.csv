@@ -1,0 +1,3 @@
+task_id,title,category,due_date,amount_jpy,age_days,status,next_action,evidence
+FAKE-BUYMA-001,Inspect the inbound boots and confirm customs cost,commerce,2027-01-03,28600,9,open,Inspect the parcel and record the actual landed cost,FAKE DATA: carrier scan says delivered to the demo locker
+FAKE-BUYMA-002,Photograph the returned jacket for relisting,commerce,2027-01-05,19400,16,open,Take condition photos and prepare the relist draft,FAKE DATA: return label is marked received

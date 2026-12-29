@@ -1,0 +1,3 @@
+task_id,title,category,due_date,amount_jpy,age_days,status,next_action,evidence
+FAKE-RECEIPT-001,Submit the parking receipt before accounting closes,expense,2026-12-29,1000,12,open,Attach the receipt and submit the expense line,FAKE DATA: receipt photo is in the demo folder
+FAKE-RECEIPT-002,Match the courier receipt to the December shipment,expense,2026-12-30,1240,5,open,Attach the courier receipt to the shipment record,FAKE DATA: courier total matches the demo ledger

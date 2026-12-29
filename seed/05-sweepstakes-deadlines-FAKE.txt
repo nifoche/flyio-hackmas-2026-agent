@@ -1,0 +1,21 @@
+FAKE DATA — fictional demo sweepstakes memo. No real campaign is referenced.
+
+task_id: FAKE-SWEEP-001
+title: Enter the fictional cocoa-mug draw before it closes
+category: sweepstakes
+due_date: 2026-12-30
+amount_jpy: 3000
+age_days: 4
+status: open
+next_action: Open the fictional campaign page and submit one entry
+evidence: FAKE DATA: campaign memo says one entry per fictional household
+---
+task_id: FAKE-SWEEP-002
+title: Claim the fictional movie-preview seats
+category: sweepstakes
+due_date: 2027-01-04
+amount_jpy: 4800
+age_days: 11
+status: open
+next_action: Confirm the fictional seat claim before the hold expires
+evidence: FAKE DATA: demo winner notice is saved with the memo

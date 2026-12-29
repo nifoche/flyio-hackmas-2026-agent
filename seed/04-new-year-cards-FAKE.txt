@@ -1,0 +1,11 @@
+FAKE DATA — fictional demo greeting-card memo.
+
+task_id: FAKE-CARD-001
+title: Mail the last batch of New Year cards
+category: personal
+due_date: 2026-12-29
+amount_jpy: 0
+age_days: 7
+status: open
+next_action: Put stamps on the final fictional card batch and drop it in the postbox
+evidence: FAKE DATA: twelve addressed demo cards are waiting by the door

@@ -1,0 +1,11 @@
+FAKE DATA — fictional demo invoice note. No real person, company, account, or payment is referenced.
+
+task_id: FAKE-INVOICE-001
+title: Send the fictional design-support invoice
+category: invoice
+due_date: 2026-12-31
+amount_jpy: 65000
+age_days: 18
+status: open
+next_action: Review the fictional invoice total and send it to the demo client
+evidence: FAKE DATA: approved demo quote and delivery note are attached
