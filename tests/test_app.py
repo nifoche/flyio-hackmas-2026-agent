@@ -182,3 +182,18 @@ class HtmlTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AgentLoopTests(unittest.TestCase):
+    def test_agent_loop_compare_and_counterfactual(self):
+        agent = app.SweaterAgent(app.load_seed_snapshot(TODAY), today=TODAY)
+        loop = app.agent_loop(agent)
+        self.assertIn("scored 9 open", loop["plan"])
+        self.assertIn("Runner-up", loop["compare"])
+        self.assertIn("What would change my mind", loop["counterfactual"])
+        self.assertEqual(loop["demo_date"], "2026-12-28")
+        state = agent.public_state()
+        self.assertEqual(state["demo_date"], "2026-12-28")
+        page = app.render_page(agent, "csrf")
+        self.assertIn("DEMO DATE 2026-12-28 (FIXED)", page)
+        self.assertIn("Agent loop", page)

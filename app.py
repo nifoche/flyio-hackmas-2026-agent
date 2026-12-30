@@ -31,7 +31,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import asdict, dataclass, field, replace
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -828,6 +828,8 @@ class SweaterAgent:
                 "done_count": len(self.done_tasks),
                 "proposal": task_public_dict(proposal) if proposal else None,
                 "tasks": [task_public_dict(task) for task in self.snapshot.tasks],
+                "demo_date": self.today.isoformat(),
+                "agent_loop": agent_loop(self),
                 "last_decision": asdict(self.last_decision) if self.last_decision else None,
                 "log": list(self.log),
             }
@@ -862,6 +864,76 @@ def due_label(task: Task, today: date) -> str:
     if days == 1:
         return f"{task.due_date.isoformat()} · tomorrow"
     return f"{task.due_date.isoformat()} · in {days}d"
+
+
+def score_components(task: Task, today: date) -> dict[str, int]:
+    if task.due_date is None:
+        due = 4
+    else:
+        days = (task.due_date - today).days
+        due = 40 if days < 0 else 38 if days == 0 else 34 if days == 1 else 28 if days <= 3 else 20 if days <= 7 else 12 if days <= 14 else 5
+    amount = min(25, round(math.log10(task.amount_jpy + 1) * 5)) if task.amount_jpy > 0 else 0
+    return {"deadline": due, "amount": amount, "waiting": min(20, task.age_days),
+            "category": CATEGORY_WEIGHT.get(task.category, 7)}
+
+
+def agent_loop(agent: "SweaterAgent") -> dict[str, Any]:
+    """Visible plan/compare/counterfactual/verify reasoning, all deterministic."""
+    open_tasks = [t for t in agent.snapshot.tasks if t.is_open]
+    proposal = agent.proposal
+    plan = (f"Read {len(agent.snapshot.files_read)} file(s), scored {len(open_tasks)} open item(s) "
+            f"by deadline, amount, waiting time and category, then picked the highest defense score.")
+    if not proposal:
+        return {"plan": plan, "compare": "No open item remains.", "counterfactual": "Nothing would change the decision.",
+                "verify": "No write path is available."}
+    runner = open_tasks[1] if len(open_tasks) > 1 else None
+    if runner:
+        pc, rc = score_components(proposal, agent.today), score_components(runner, agent.today)
+        edges = [f"{k} {pc[k]} vs {rc[k]}" for k in pc if pc[k] != rc[k]]
+        compare = (f"Runner-up is '{runner.title}' at {runner.score}/100; margin is {proposal.score - runner.score} point(s). "
+                   f"Component edges: {', '.join(edges) if edges else 'tie broken by earlier deadline'}.")
+        # Counterfactual: smallest single change that flips the ranking.
+        flips = []
+        if runner.due_date:
+            for shift in range(1, 31):
+                trial = score_task(replace(runner, due_date=runner.due_date - timedelta(days=shift)), agent.today)
+                if trial.score > proposal.score:
+                    flips.append(f"if the runner-up deadline moved {shift} day(s) earlier (to {(runner.due_date - timedelta(days=shift)).isoformat()}), it would score {trial.score} and win")
+                    break
+        for extra in range(1, 31):
+            trial = score_task(replace(runner, age_days=runner.age_days + extra), agent.today)
+            if trial.score > proposal.score:
+                flips.append(f"if the runner-up had waited {extra} more day(s), it would score {trial.score} and win")
+                break
+        for mult in (2, 3, 5, 10, 20, 50, 100):
+            if runner.amount_jpy > 0:
+                trial = score_task(replace(runner, amount_jpy=runner.amount_jpy * mult), agent.today)
+                if trial.score > proposal.score:
+                    flips.append(f"if the runner-up amount were {mult}x larger (¥{runner.amount_jpy * mult:,}), it would score {trial.score} and win")
+                    break
+        if not flips and runner.due_date:
+            for shift in range(0, 8):
+                for extra in range(0, 21):
+                    if shift == 0 and extra == 0:
+                        continue
+                    trial = score_task(replace(runner, due_date=runner.due_date - timedelta(days=shift),
+                                               age_days=runner.age_days + extra), agent.today)
+                    if trial.score > proposal.score:
+                        flips.append(f"no single change flips it, but together a deadline {shift} day(s) earlier and {extra} more waiting day(s) would make the runner-up score {trial.score} and win")
+                        break
+                if flips:
+                    break
+        counterfactual = ("What would change my mind: " + "; ".join(flips) + ".") if flips else \
+            "What would change my mind: no tested change flips this ranking; the margin is structural."
+    else:
+        compare = "No runner-up; this is the only open item."
+        counterfactual = "What would change my mind: a new open item scoring above this one."
+    verify = ("Reject is a no-op: fingerprint stays identical and nothing is written. "
+              "Approve writes the Box status file first and processes exactly one item; "
+              "if that write fails, the item stays open.")
+    return {"plan": plan, "compare": compare, "counterfactual": counterfactual, "verify": verify,
+            "demo_date": agent.today.isoformat()}
+
 
 
 def render_page(agent: SweaterAgent, csrf_token: str, notice: str = "") -> str:
@@ -969,6 +1041,17 @@ def render_page(agent: SweaterAgent, csrf_token: str, notice: str = "") -> str:
         for item in reversed(agent.log)
     )
     files = ", ".join(agent.snapshot.files_read) or "none"
+    loop = agent_loop(agent)
+    loop_html = f"""
+  <section class="before-after" aria-label="Agent loop">
+    <h2>🧠 Agent loop — plan, compare, verify</h2>
+    <p><strong>Plan:</strong> {esc(loop['plan'])}</p>
+    <p><strong>Compare:</strong> {esc(loop['compare'])}</p>
+    <p><strong>{esc(loop['counterfactual'])}</strong></p>
+    <p><strong>Verify:</strong> {esc(loop['verify'])}</p>
+    <p class="source">Deterministic rules, no LLM: every number above is recomputed from the Box files on each scan, so the same input always gives the same proposal. Demo date is fixed at {esc(agent.today.isoformat())}; relative deadlines are counted from that date.</p>
+  </section>
+    """
     notice_html = f'<div class="notice" role="status">{esc(notice)}</div>' if notice else ""
 
     return f"""<!doctype html>
@@ -1047,6 +1130,7 @@ def render_page(agent: SweaterAgent, csrf_token: str, notice: str = "") -> str:
       <span class="badge {source_class}">{esc(agent.snapshot.label)}</span>
       <span class="badge">APPROVAL-FIRST</span>
       <span class="badge">SPRITES CONNECTOR</span>
+      <span class="badge">DEMO DATE {esc(agent.today.isoformat())} (FIXED)</span>
     </div>
   </header>
   {notice_html}
@@ -1057,6 +1141,7 @@ def render_page(agent: SweaterAgent, csrf_token: str, notice: str = "") -> str:
     <div class="stat"><strong>{esc(next_due.isoformat() if next_due else "—")}</strong><span>next deadline</span></div>
   </section>
   {proposal_html}
+  {loop_html}
   <h2 class="section-title">🧦 The defense line</h2>
   <section class="defense-line">{''.join(cards)}</section>
   {decision_html}

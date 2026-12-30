@@ -28,6 +28,19 @@ Year-End Defense Sweater:
 
 All demo records are fictional and marked **FAKE DATA**. No real receipts, invoices, parcels, cards, campaigns, people, companies, or accounts are referenced.
 
+## Agent loop (plan / compare / counterfactual / verify)
+
+The demo page shows the agent's reasoning, recomputed deterministically from the Box files on every scan:
+
+- **Plan** — how many files were read and how many open items were scored.
+- **Compare** — the runner-up, the point margin, and the per-component edges (deadline / amount / waiting / category).
+- **What would change my mind** — the smallest deadline, waiting-time, or amount change (single or combined) that would flip the ranking, found by re-scoring counterfactual copies of the runner-up.
+- **Verify** — reject is a no-op with an identical fingerprint; approve writes the Box status file first and processes exactly one item; a failed write leaves the item open.
+
+No LLM is used: the same input always produces the same proposal, which keeps the demo reproducible and the safety properties auditable. The demo date is fixed at **2026-12-28** (badge on the page, `DEMO_TODAY`); all relative deadlines are counted from that date.
+
+Score components (max 100): deadline up to 40, amount up to 25 (log-scaled), waiting time up to 20, category up to 15. The top proposal scores 85: deadline 28 + amount 24 + waiting 18 + category 15.
+
 ## Why Box?
 
 Box is the agent's filing cabinet, not a decorative logo:
