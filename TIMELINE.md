@@ -17,3 +17,7 @@
 - 2026-12-29（火）: デモURL https://year-end-sweater-caplf.sprites.app を公開し、未認証でFAKE DATA ONLY、BOX CONNECTED、未処理9件・完了0件が見えることを確認した。公開確認では承認ボタンを押していない。
 - 2026-12-29（火）: 作品コード、架空seed、テスト、ドキュメント、運用補助ツールをこの公開リポジトリへ反映した。
 - 未実施: SNS投稿、最終提出。
+
+- 2026-12-29 (Tue) JST: Posted the demo on X (@fukugyouda): https://x.com/fukugyouda/status/2137734362989031829
+- 2026-12-30 (Wed) JST: Added the agent-loop panel (plan / compare / what would change my mind / verify) and the fixed demo-date label; redeployed the Sprite and verified BOX CONNECTED, 9 open, 0 done.
+- 2027-01-01 (Fri) 13:27 JST: Submitted the Hack-mas final form once; confirmation screen read back ("回答を記録しました。").
